@@ -1,5 +1,7 @@
 # 空盒子.伴侣 2.2.1
 
+> **IPA installation:** CI artifacts are unsigned/ad-hoc self-signed builds for TrollStore or an equivalent unsigned-app loader. They cannot be installed through the App Store or TestFlight.
+
 基于 2.2.0 的界面整理和功能修复，保留 UIKit + Swift + WKWebView 架构、原角色/剧情资源、聊天、记忆、CG、存档和 Bundle ID。用户确认目标为 iPhone 11 / iOS 16.6；最低 iOS 16.0，arm64。
 
 ## 本版变化

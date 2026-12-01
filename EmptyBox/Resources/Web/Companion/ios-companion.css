@@ -10,3 +10,76 @@ body.companion-keyboard { overflow:hidden; }
 .companion-keyboard .date-room .date-stage { height:25vh; }
 .companion-keyboard .date-body { max-height:calc(var(--companion-visible) - 230px);overflow:auto; }
 #lockSection,#usageRow,#usagePerm,#usageTest,#usageStatus,#batteryPerm,#burstRow { display:none!important; }
+
+/* ================= 2.3 UX refinement for the Companion module =================
+   Additive only: reuses the --motion-*/--ease-*/eb-spin tokens and keyframes defined in
+   ../css/unified.css (always loaded alongside this file on every Companion page), so this
+   stays one shared system instead of a second set of numbers. Does not touch Companion's
+   own serif/warm visual identity, chat logic, or native bridges. prefers-reduced-motion is
+   already handled globally by unified.css's `*` override. */
+
+/* Companion uses its own class names for buttons/rows; extend the same press/hover
+   feedback language from the main app shell to them. */
+.ghost,.primary,.send,.attach,.group-entry,.sleep-entry,.music-item,.chip,
+.attach-menu button,.incoming-btn,.call-controls button,.intruder-actions button,
+.date-choices button,.date-places button,.date-chars button,.choice,.back,
+#groupTargets button,.lock-apps label{
+  transition:transform var(--motion-micro,140ms) var(--ease-standard,ease),
+             background-color var(--motion-fast,200ms) var(--ease-standard,ease),
+             border-color var(--motion-fast,200ms) var(--ease-standard,ease),
+             opacity var(--motion-fast,200ms) var(--ease-standard,ease);
+}
+.ghost:active,.primary:active,.send:active,.attach:active,.group-entry:active,
+.sleep-entry:active,.chip:active,.attach-menu button:active,.incoming-btn:active,
+.call-controls button:active,.intruder-actions button:active,.choice:active,.back:active,
+#groupTargets button:active{transform:scale(.96)}
+
+/* In-flight state for the three async settings actions (test connection, test voice,
+   group send) — the control already disables itself but gave no visual sign it was busy. */
+.ghost.is-loading,.primary.is-loading,.send.is-loading{
+  position:relative;color:transparent!important;pointer-events:none;
+}
+.ghost.is-loading::after,.primary.is-loading::after,.send.is-loading::after{
+  content:'';position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+  border-radius:50%;border:2px solid rgba(255,255,255,.28);border-top-color:#efeaff;
+  animation:eb-spin .7s linear infinite;
+}
+
+/* Companion screens are shown/hidden via [hidden], not an "active" class, so the generic
+   .screen.active rule in unified.css never fires here. Give them the same connected
+   transition on the mechanism this module actually uses. */
+.screen:not([hidden]){animation:eb-screen-in var(--motion-panel,260ms) var(--ease-standard,ease) both}
+
+/* The settings sheet reuses the shared .modal scrim fade-in automatically (same class
+   name as the main app), but its card is called .sheet here, not .modal-card. */
+.modal:not([hidden]) .sheet{animation:eb-card-in var(--motion-panel,260ms) var(--ease-standard,ease) both}
+
+/* ================= Phase 3: listen.html / sleep.html standalone pages =================
+   Both pages carry their own self-contained <style> block (own vinyl player, clock,
+   headphone illustration) and are intentionally left alone — they already have a
+   coherent identity. This file is the one stylesheet both of them load, so it is the
+   right place to extend the same press feedback and loading-spinner language to the
+   controls that Phase 2's selector list did not reach: sleep.html's character/tab
+   switches and session controls, and listen.html's transport, source-tabs and NetEase
+   account buttons. No colors, layout or copy changed. prefers-reduced-motion is already
+   handled above by the shared `*` override. */
+.icon-btn,.cover-btn,.controls button,.netease-actions button,.music-source-tabs button,
+.listen-chat-input button,.tab,#enter,.exit,.track .del,
+.date-input button,.group-input button{
+  transition:transform var(--motion-micro,140ms) var(--ease-standard,ease),
+             background-color var(--motion-fast,200ms) var(--ease-standard,ease),
+             border-color var(--motion-fast,200ms) var(--ease-standard,ease),
+             opacity var(--motion-fast,200ms) var(--ease-standard,ease);
+}
+.icon-btn:active,.cover-btn:active,.controls button:active,.netease-actions button:active,
+.music-source-tabs button:active,.listen-chat-input button:active,.tab:active,#enter:active,
+.exit:active,.date-input button:active,.group-input button:active{transform:scale(.96)}
+
+/* Generic by element, not by class: every busy control on these two pages is a <button>,
+   so one rule replaces enumerating every class name again. */
+button.is-loading{position:relative;color:transparent!important;pointer-events:none}
+button.is-loading::after{
+  content:'';position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+  border-radius:50%;border:2px solid rgba(255,255,255,.28);border-top-color:#efeaff;
+  animation:eb-spin .7s linear infinite;
+}

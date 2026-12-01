@@ -1855,6 +1855,8 @@
 
     safeBind('#btn-test', 'click', async () => {
       const st = $('#test-status');
+      const btn = $('#btn-test');
+      if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
       st.textContent = '连接中…';
       try {
         const r = await AI.test();
@@ -1862,6 +1864,8 @@
         toast('AI 已就绪，去和他说说话吧');
       } catch (e) {
         st.textContent = '失败：' + shortErr(e);
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
       }
     });
 

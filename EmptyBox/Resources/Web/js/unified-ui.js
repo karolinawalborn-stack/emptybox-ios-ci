@@ -26,8 +26,6 @@
     $('profile-birthday').value=p.birthday||'';
     for(const key of ['proactiveCalls','sleepReminder','jealousy','spriteFull','background'])$('profile-'+key).checked=key==='proactiveCalls'||key==='sleepReminder'?p[key]!==false:!!p[key];
     for(const [key]of favorites)$('profile-favorite-'+key).value=p.loadFavorites?.[key]||'';
-    if($('ui-home-videos'))$('ui-home-videos').checked=prefs().homeVideos!==false;
-    if($('home-video-setting-status'))$('home-video-setting-status').textContent=window.HomeCardVideos?.snapshot().error||'';
     $('ui-appearance').value=prefs().appearance||'dark';$('ui-text-size').value=String(prefs().textScale||1);
     $('profile-avatar-preview').src=p.avatar||'icons/icon-192.png';
     for(const cid of Object.keys(voices))$('profile-avatar-'+cid+'-preview').src=p.charAvatars?.[cid]||'Companion/sprites/'+cid+'_normal.webp';
@@ -54,12 +52,12 @@
     const status=$('models-status'),select=$('available-models'),button=$('fetch-models');let revision=0;
     for(const id of ['set-base','set-key'])$(id).addEventListener('input',()=>{revision++;select.replaceChildren(new Option('接口或 Key 已改变，请重新获取',''));select.disabled=true;status.textContent='';});
     button.onclick=async()=>{
-      const current=++revision;button.disabled=true;status.textContent='正在获取该接口允许使用的模型…';
+      const current=++revision;button.disabled=true;button.classList.add('is-loading');status.textContent='正在获取该接口允许使用的模型…';
       try{const result=await ModelAPI.discover($('set-base').value,$('set-key').value);if(current!==revision)return;
         select.replaceChildren(new Option('请选择模型，不会覆盖当前模型',''),...result.ids.map(id=>new Option(id,id)));select.disabled=false;
         if(result.ids.includes(modelField.value.trim()))select.value=modelField.value.trim();
         status.textContent='已读取 '+result.ids.length+' 个模型。选择后应用；也可以手动填写。';
-      }catch(error){if(current===revision)status.textContent=error.message;}finally{button.disabled=false;}
+      }catch(error){if(current===revision)status.textContent=error.message;}finally{button.disabled=false;button.classList.remove('is-loading');}
     };
     select.onchange=()=>{if(!select.value)return;modelField.value=select.value;Store.saveSettings({model:select.value});save();status.textContent='已选择：'+select.value;};
     $('btn-test').addEventListener('click',event=>{try{Store.saveSettings({base:$('set-base').value.trim(),key:cleanKey($('set-key').value),model:modelField.value.trim()});}catch(error){event.stopImmediatePropagation();status.textContent=error.message;}},true);
@@ -71,13 +69,6 @@
     body.insertBefore(behavior,$('voice-settings-group').nextSibling);
     const appearance=document.createElement('section');appearance.className='group';appearance.innerHTML='<h3>显示与阅读</h3><label>外观<select id="ui-appearance"><option value="dark">深色 · 原版氛围</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label><label>文字大小<select id="ui-text-size"><option value="1">标准</option><option value="1.15">较大</option><option value="1.3">更大</option></select></label><p class="hint">同时跟随 iPhone 的文字大小设置，长内容可以滚动查看。</p>';
     body.insertBefore(appearance,behavior.nextSibling);
-    const homeVideo=document.createElement('div');homeVideo.innerHTML='<label class="toggle-row"><span>首页人物视频</span><input id="ui-home-videos" type="checkbox" aria-describedby="home-video-setting-hint"></label><p class="hint" id="home-video-setting-hint">开启后回到首页，3 秒后按 Load、左见、林创顺序静音循环；关闭后恢复原静态头像。</p><p class="hint" id="home-video-setting-status" role="status" aria-live="polite"></p>';
-    appearance.append(homeVideo);
-    $('ui-home-videos').checked=prefs().homeVideos!==false;
-    const videoStatus=()=>{const snapshot=window.HomeCardVideos?.snapshot();$('home-video-setting-status').textContent=snapshot?.error||'';};
-    $('ui-home-videos').onchange=()=>{Store.saveSettings({homeVideos:$('ui-home-videos').checked});save();document.dispatchEvent(new Event('home-video-setting'));videoStatus();};
-    document.addEventListener('home-video-state',videoStatus);
-
     $('ui-appearance').onchange=()=>{Store.saveSettings({appearance:$('ui-appearance').value});applyAppearance();save();};
     $('ui-text-size').onchange=()=>{Store.saveSettings({textScale:Number($('ui-text-size').value)});applyAppearance();save();};
     const foot=document.createElement('div');foot.className='settings-save';foot.innerHTML='<p id="settings-save-status" role="status" aria-live="polite"></p><button class="btn primary" id="save-unified-settings">保存设置</button>';
@@ -102,9 +93,10 @@
   function compressImage(file){return new Promise((resolve,reject)=>{if(file.size>20_000_000){reject(new Error('图片超过20MB，请选择较小的图片'));return;}const reader=new FileReader();reader.onerror=()=>reject(new Error('图片读取失败，请重新选择'));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('不是可读取的图片'));img.onload=()=>{const canvas=document.createElement('canvas'),scale=Math.min(1,400/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.85));};img.src=reader.result;};reader.readAsDataURL(file);});}
   async function testVoice(){
     const token=++lastTest,b=$('btn-test-voice');b.disabled=true;
+    b.classList.add('is-loading');
     try{savePreferences();const result=await request('minimax.tts',{key:cleanKey($('set-minimax').value),region:$('set-voice-region').value,text:'来てくれたんだ。ずっと待っていた。',voice:voices[$('set-voice-character').value],model:'speech-02-hd',speed:.95});
       if(token!==lastTest)return;await request('voice.play',{data:result.data});
-    }finally{b.disabled=false;}
+    }finally{b.disabled=false;b.classList.remove('is-loading');}
   }
   function stopSpeech(){generation++;lastTest++;request('voice.stop').catch(()=>{});}
   function storyMode(){return prefs().storyVoiceMode||(prefs().voiceEnabled?'japanese':prefs().voiceMode||'off');}

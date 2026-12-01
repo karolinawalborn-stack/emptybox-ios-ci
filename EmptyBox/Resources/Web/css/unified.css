@@ -96,3 +96,70 @@ body.unified-route.art-full.companion-keyboard #screen-chat .conversation{bottom
 body.unified-route.sprite-full:not(.art-full) #screen-chat .stage{height:100%!important;max-height:none!important;min-height:0}
 body.unified-route.sprite-full:not(.art-full) #screen-chat .conversation{position:absolute!important;bottom:0!important;height:55%;max-height:65%;background:linear-gradient(transparent,rgba(8,8,12,.8));box-sizing:border-box}
 @media(max-height:740px){body.unified-route:not(.art-full):not(.sprite-full) #screen-chat .stage{height:130px!important}.unified-route #screen-chat .chat-head p{display:none}.unified-route #screen-chat .chat-head h2{font-size:18px}.unified-route #screen-chat .chat-head .top-actions{padding-top:4px}}
+
+/* ================= 2.3 UX refinement: shared motion, elevation and feedback tokens =================
+   Additive only: extends the existing unified design system, does not replace scene art,
+   character palettes, or business logic. Respects the prefers-reduced-motion override above. */
+:root{
+  --motion-micro:140ms;   /* press / toggle / chip select */
+  --motion-fast:200ms;    /* small state changes, toasts */
+  --motion-panel:260ms;   /* screen, modal and drawer transitions */
+  --ease-standard:cubic-bezier(.22,.61,.36,1);
+  --ease-emphasized:cubic-bezier(.3,0,.2,1);
+  --shadow-1:0 1px 2px rgba(0,0,0,.18);
+  --shadow-2:0 6px 20px rgba(0,0,0,.28);
+  --shadow-3:0 16px 40px rgba(0,0,0,.4);
+}
+
+/* Lightweight, connected screen transition instead of an instant cut. Replays on every
+   navigation (not on refresh), stays inside the 200-350ms panel budget. */
+.screen.active{animation:eb-screen-in var(--motion-panel) var(--ease-standard) both}
+@keyframes eb-screen-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Modal / sheet entrance. Exit still relies on the existing instant [hidden] toggle —
+   animating that reliably needs a JS hook this pass does not add; flagged as a follow-up. */
+.modal:not([hidden]){animation:eb-scrim-in var(--motion-fast) ease both}
+.modal:not([hidden]) .modal-card{animation:eb-card-in var(--motion-panel) var(--ease-standard) both;box-shadow:var(--shadow-3)}
+@keyframes eb-scrim-in{from{opacity:0}to{opacity:1}}
+@keyframes eb-card-in{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Toast must never block the controls it floats over, and should ease in rather than pop. */
+.toast{pointer-events:none;animation:eb-toast-in var(--motion-fast) var(--ease-standard) both}
+@keyframes eb-toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* One consistent press/hover/focus language for every tappable control across home,
+   chat, settings and modals, instead of only some components having feedback. */
+.btn,.icon-btn,.iconbtn,.chip,.activity-grid button,.place-btn,.story-entry,
+.mem-item,.ob-btn,.ob-choice,.seg-btn,.card{
+  transition:transform var(--motion-micro) var(--ease-standard),
+             background-color var(--motion-fast) var(--ease-standard),
+             border-color var(--motion-fast) var(--ease-standard),
+             opacity var(--motion-fast) var(--ease-standard);
+}
+.btn:active,.icon-btn:active,.iconbtn:active,.chip:active,.activity-grid button:active,
+.place-btn:active,.story-entry:active,.mem-item:active,.ob-btn:active,.ob-choice:active,
+.seg-btn:active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover,.icon-btn:hover,.activity-grid button:hover,.place-btn:hover,.chip:hover,
+  .mem-item:hover,.card:hover{border-color:var(--ui-accent)}
+}
+
+/* In-flight state for async actions (test connection, fetch models, test voice, …):
+   the button disables itself today but gives no visual sign it is working. */
+.btn.is-loading{position:relative;color:transparent!important;pointer-events:none}
+.btn.is-loading::after{
+  content:'';position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-8px 0 0 -8px;
+  border-radius:50%;border:2px solid var(--ui-line);border-top-color:var(--ui-accent);
+  animation:eb-spin .7s linear infinite;
+}
+@keyframes eb-spin{to{transform:rotate(360deg)}}
+
+/* Subtle elevation instead of flat-everywhere cards, kept restrained (no glow/blur stacking). */
+.modal-card{box-shadow:var(--shadow-3)}
+.settings-body>.group{box-shadow:var(--shadow-1)}
+.home .character-pair{box-shadow:var(--shadow-1)}
+.activity-grid button{box-shadow:var(--shadow-1)}
+.activity-grid button:active{box-shadow:var(--shadow-1);transform:scale(.97)}
+
+/* List items gain row feedback even when they are plain rows (mem-list, cg-list). */
+.mem-item{cursor:pointer}

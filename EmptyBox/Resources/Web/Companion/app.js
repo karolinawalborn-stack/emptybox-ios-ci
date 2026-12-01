@@ -429,6 +429,7 @@ ${character === "load" && NEW_BETA ? LOAD_DEEP_PERSONA : ""}
     const base = $("f-base").value.trim() || DEFAULT_PROFILE.baseUrl;
     if (!key) { toast("先填 API Key。"); return; }
     $("testKey").disabled = true;
+    $("testKey").classList.add("is-loading");
     toast("正在测试连接……");
     try {
       const res = await fetch(modelsEndpoint(base), {
@@ -450,6 +451,7 @@ ${character === "load" && NEW_BETA ? LOAD_DEEP_PERSONA : ""}
       toast("网络请求失败：" + (e.message || "可能是跨域/网络问题"));
     } finally {
       $("testKey").disabled = false;
+      $("testKey").classList.remove("is-loading");
     }
   }
 
@@ -1118,6 +1120,7 @@ ${character === "load" && NEW_BETA ? LOAD_DEEP_PERSONA : ""}
     state.profile.minimaxKey = key;
     state.profile.voices[character] = voice;
     $("testVoice").disabled = true;
+    $("testVoice").classList.add("is-loading");
     toast("正在生成试听……");
     try {
       const url = await ttsFetch(character, "……来てくれたんだ。ずっと待っていた。");
@@ -3905,31 +3908,34 @@ ${character === "load" && NEW_BETA ? LOAD_DEEP_PERSONA : ""}
 
     groupBusy = true;
     $("groupSend").disabled = true;
+    $("groupSend").classList.add("is-loading");
     const target = groupTarget;
     input.value = "";
     groupChat.push({ role: "user", text: value, target, ts: Date.now() });
     saveJSON(GROUP_KEY, groupChat);
     renderGroup();
     showGroupTyping("群里正在输入");
-    const replies = await groupAI(target);
-    const list = replies.length ? replies : groupFallback(target);
-    if(!replies.length)toast(state.profile.apiKey ? "AI 未连接成功，使用本地群聊" : "本地群聊回复");
-    if(!replies.length)toast(state.profile.apiKey ? "AI 未连接成功，使用本地群聊" : "本地群聊回复");
-    if(!replies.length)toast(state.profile.apiKey ? "AI 未连接成功，使用本地群聊" : "本地群聊回复");
-    if (target !== "group" && !list.some((item) => item.author === target)) {
-      list.unshift(groupFallback(target)[0]);
+    try {
+      const replies = await groupAI(target);
+      const list = replies.length ? replies : groupFallback(target);
+      if (!replies.length) toast(state.profile.apiKey ? "AI 未连接成功，使用本地群聊" : "本地群聊回复");
+      if (target !== "group" && !list.some((item) => item.author === target)) {
+        list.unshift(groupFallback(target)[0]);
+      }
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        showGroupTyping(groupName(item.author) + "正在输入");
+        await new Promise((resolve) => setTimeout(resolve, 650 + Math.random() * 500 + i * 250));
+        groupChat.push({ role: "assistant", author: item.author, text: item.text, ts: Date.now() });
+        saveJSON(GROUP_KEY, groupChat);
+        renderGroup();
+      }
+    } finally {
+      showGroupTyping("");
+      groupBusy = false;
+      $("groupSend").disabled = false;
+      $("groupSend").classList.remove("is-loading");
     }
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
-      showGroupTyping(groupName(item.author) + "正在输入");
-      await new Promise((resolve) => setTimeout(resolve, 650 + Math.random() * 500 + i * 250));
-      groupChat.push({ role: "assistant", author: item.author, text: item.text, ts: Date.now() });
-      saveJSON(GROUP_KEY, groupChat);
-      renderGroup();
-    }
-    showGroupTyping("");
-    groupBusy = false;
-    $("groupSend").disabled = false;
   }
 
   function openGroup() {

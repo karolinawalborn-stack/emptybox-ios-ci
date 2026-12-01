@@ -261,13 +261,13 @@
   }
   async function syncNetEase(){
     if(syncingMusic)return;syncingMusic=true;const token=musicGeneration;
-    $('neteaseSync').disabled=true;cloudStatus('正在同步“我喜欢的音乐”…');
+    $('neteaseSync').disabled=true;$('neteaseSync').classList.add('is-loading');cloudStatus('正在同步“我喜欢的音乐”…');
     try{const value=await IOSCompanion.request('netease.favorites');if(token!==musicGeneration)return;if(!Array.isArray(value.tracks)||!value.account)throw new Error('网易云未返回完整歌单');
       cloudTracks=value.tracks.map(t=>({...t,id:String(t.id),source:'netease'}));cloudAccount=value.account;
       localStorage.setItem(CLOUD_KEY,JSON.stringify({...value,tracks:cloudTracks}));
       chooseSource('netease');cloudStatus(cloudAccount.nickname+' · 已同步 '+cloudTracks.length+' / '+value.total+' 首');
     }catch(error){if(token===musicGeneration){cloudStatus('同步失败：'+error.message+'。已有缓存和本地歌曲保留。');throw error;}}
-    finally{syncingMusic=false;$('neteaseSync').disabled=false;}
+    finally{syncingMusic=false;$('neteaseSync').disabled=false;$('neteaseSync').classList.remove('is-loading');}
   }
   let current = -1;
   let currentUrl = "";
@@ -574,15 +574,19 @@
   });
   $('sourceLocal').onclick=()=>chooseSource('local');$('sourceNetEase').onclick=()=>chooseSource('netease');
   $('neteaseLogin').onclick=async()=>{
-    $('neteaseLogin').disabled=true;cloudStatus('请在网易云官方页面选择扫码或手机号登录。');
+    $('neteaseLogin').disabled=true;$('neteaseLogin').classList.add('is-loading');
+    cloudStatus('请在网易云官方页面选择扫码或手机号登录。');
     try{const success=await IOSCompanion.request('netease.login');if(success)await syncNetEase();else cloudStatus('已取消登录，原歌曲保留');}
-    catch(error){cloudStatus('登录未完成：'+error.message);}finally{$('neteaseLogin').disabled=false;}
+    catch(error){cloudStatus('登录未完成：'+error.message);}
+    finally{$('neteaseLogin').disabled=false;$('neteaseLogin').classList.remove('is-loading');}
   };
   $('neteaseSync').onclick=()=>syncNetEase().catch(()=>{});
   $('neteaseLogout').onclick=async()=>{
     if(!confirm('退出网易云并清除本机同步歌单？本地歌曲保留。'))return;
     musicGeneration++;
+    $('neteaseLogout').disabled=true;$('neteaseLogout').classList.add('is-loading');
     try{await IOSCompanion.request('netease.logout');if(musicSource==='netease')chooseSource('local');cloudTracks=[];cloudAccount=null;localStorage.removeItem(CLOUD_KEY);cloudStatus('已退出网易云，本地歌曲保留');}catch(error){cloudStatus('退出失败：'+error.message);}
+    finally{$('neteaseLogout').disabled=false;$('neteaseLogout').classList.remove('is-loading');}
   };
   if(cloudAccount)cloudStatus(cloudAccount.nickname+' · 已缓存 '+cloudTracks.length+' 首，点击同步刷新');
   audio.addEventListener('native-error',e=>{cloudStatus(String(e.detail));setBubble('播放失败：'+e.detail);});
