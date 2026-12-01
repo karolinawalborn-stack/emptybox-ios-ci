@@ -1,4 +1,4 @@
-const CACHE = 'emptybox-daily-v3';
+const CACHE = 'emptybox-daily-v4';
 const CORE = ['./', './index.html', './css/style.css', './js/store.js', './js/ai.js', './js/engine.js', './js/app.js', './data/characters.js', './data/player.js', './data/assets.js'];
 
 self.addEventListener('install', (e) => {
