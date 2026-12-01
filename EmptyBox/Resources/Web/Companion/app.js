@@ -3996,6 +3996,9 @@ ${character === "load" && NEW_BETA ? LOAD_DEEP_PERSONA : ""}
     $("groupInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); groupSend(); }
     });
+    const syncSendState = (input, button) => { if (input && button) button.disabled = !input.value.trim(); };
+    $("groupInput").addEventListener("input", () => syncSendState($("groupInput"), $("groupSend")));
+    syncSendState($("groupInput"), $("groupSend"));
     $("dateBack").addEventListener("click", () => {
       stopVoice();
       try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
@@ -4004,6 +4007,8 @@ ${character === "load" && NEW_BETA ? LOAD_DEEP_PERSONA : ""}
       dateState.place = null;
     });
     $("dateSend").addEventListener("click", () => dateSend($("dateInput").value));
+    $("dateInput").addEventListener("input", () => syncSendState($("dateInput"), $("dateSend")));
+    syncSendState($("dateInput"), $("dateSend"));
     $("dateInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dateSend($("dateInput").value); } });
     showTab("home");
   }
